@@ -16,6 +16,7 @@ public class PlayerController : MonoBehaviour
     private float deceleration;
     public float decelerationTime;
     //Facing Direction variable
+    //Default facing direction is the first option in the list, which is left in this instance, unless I specify otherwise
     private FacingDirection currentFacingDirection;
     //Raycasting to check for isGrounded
     private float raycastLengthForGroundCheck;//raycast length = playerlength / 2 + small number
@@ -23,11 +24,26 @@ public class PlayerController : MonoBehaviour
     public float raycastSmallNumber;
     public RaycastHit2D groundHit;
     public LayerMask groundLayerMask;
+    private Vector2 playerInput;
+    //Dashing variables
+    public float dashDuration; //The set duration for dashing
+    public float timeDashing; //The current time duration of dashing 
+    public float dashSpeed; //The distance of dash 
+    private bool dashTriggered = false; //Dash logic is triggered after this boolean is set to true
+    //If the player is dashing, the player shouldn't be able to walk or anything else
+    private bool isDashing = false;
 
     public enum FacingDirection
     {
         left, right
     }
+    public enum MoveState
+    {
+        idle, move, walk, jump
+    }
+
+    private MoveState currentMoveState = MoveState.idle;
+ 
 
     // Start is called before the first frame update
     void Start()
@@ -36,23 +52,31 @@ public class PlayerController : MonoBehaviour
         deceleration = maxSpeed / decelerationTime;
     }
 
-    // Update is called once per frame
-    void Update()
+    void FixedUpdate()
     {
         //The input from the player needs to be determined and then passed in the to the MovementUpdate which should
         //manage the actual movement of the character.
-        Vector2 playerInput = new Vector2();
+        playerInput = new Vector2();
 
         if (Keyboard.current.rightArrowKey.isPressed)
         {
-            playerInput.x += 1f; 
+            playerInput.x += 1f;
         }
         if (Keyboard.current.leftArrowKey.isPressed)
         {
             playerInput.x -= 1f;
         }
-        MovementUpdate(playerInput);
 
+        MovementUpdate(playerInput);
+    }
+    // Update is called once per frame
+    void Update()
+    {
+        if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        {
+            dashTriggered = true;
+            isDashing = true; 
+        }
         //debuging
         //Debug.Log("Player's linear velocity" + playerRB.linearVelocity);
         raycastLengthForGroundCheck = playerLength / 2 + raycastSmallNumber;
@@ -66,13 +90,45 @@ public class PlayerController : MonoBehaviour
         //Stores the velocity stored inside the player's rigidbody into a new vector3 
         //Player's rigidbody's velocity detects collisions, which is why the vector should--
         //--track the velocity from rigidboy as opposed to the a velocity vector that stores acceleration
-        Vector2 newVelocity = playerRB.linearVelocity;
+        Vector2 currentVelocity = playerRB.linearVelocity;
+        if (!isDashing)
+        {
+            currentVelocity = WalkUpdate(playerInput, currentVelocity);
+        }
+        else
+        {
+            if (dashTriggered)
+            {
+                if(currentFacingDirection  == FacingDirection.left)
+                {
+                    currentVelocity.x = -dashSpeed;
+                }
+                else
+                {
+                    currentVelocity.x = dashSpeed;
+                }
 
-        if(playerInput.x != 0)
+                dashTriggered = false;
+            }
+
+            timeDashing += Time.deltaTime;
+            if(timeDashing > dashDuration)
+            {
+                isDashing = false;
+                timeDashing = 0f;
+            }
+        }
+        playerRB.linearVelocity = currentVelocity;
+
+    }
+
+    private Vector2 WalkUpdate(Vector2 playerInput, Vector2 currentVelocity)
+    {
+        if (playerInput.x != 0)
         {
             //accelerate
             //newVelocity += playerInput.x * Vector2.right * acceleration * Time.deltaTime;
-            newVelocity.x += playerInput.x * acceleration * Time.deltaTime;
+            currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
 
         }
         else
@@ -89,28 +145,33 @@ public class PlayerController : MonoBehaviour
             //    newVelocity.x -= deceleration * Time.deltaTime;
 
             //New Deceleration logic
-            newVelocity.x = Mathf.MoveTowards(newVelocity.x, 0, deceleration * Time.deltaTime);
-            
-            
+            currentVelocity.x = Mathf.MoveTowards(currentVelocity.x, 0, deceleration * Time.deltaTime);
+            //We can use Mathf.Sign(newVelocity.x) to do something similiar; not gonna write it down tho (Shown in class)
+            //The above method would need a new float variable that stores the change in velocity
+            //If the change in velocity is bigger than the velocity, then make the velocity = 0, else, decrease velocity
+            //The above float variables would need to be compared in absolute values      
+
         }
 
         //Maximum speed. Restricts movement to max speed. -maxSpeed is for moving left 
-        newVelocity.x = Mathf.Clamp(newVelocity.x, -maxSpeed, maxSpeed);
+        currentVelocity.x = Mathf.Clamp(currentVelocity.x, -maxSpeed, maxSpeed);
+        //Mathf.Abs + Mathf.Sign can also be used to do the same thing (Shown in class), though it seems inferior
 
-        playerRB.linearVelocity = newVelocity;
-
+        return currentVelocity;
     }
-
     public bool IsWalking()
     {
-        if (playerRB.linearVelocity.x == 0)
-        {
-            return false;
-        }
-        else
-        {
-            return true;
-        }
+        //if (playerRB.linearVelocity.x == 0)
+        //{
+        //    return false;
+        //}
+        //else
+        //{
+        //    return true;
+        //}
+
+        //In-class code that does the above thing, but in one line
+        return playerRB.linearVelocity.x != 0;
     }
     public bool IsGrounded()
     {
@@ -124,13 +185,17 @@ public class PlayerController : MonoBehaviour
     {
         if(playerRB.linearVelocity.x < 0)
         {
+            //The Enum variable will store the facing.left option
             currentFacingDirection = FacingDirection.left;
         } 
         else if(playerRB.linearVelocity.x > 0)
         {
+            //The Enum variable will store the facing.right option
             currentFacingDirection = FacingDirection.right;
         }
 
+        //Return the last direction we are facing
+        //Will always return something, allowing the method to work
         return currentFacingDirection;
        
         
