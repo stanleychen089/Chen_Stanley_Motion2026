@@ -43,13 +43,24 @@ public class PlayerController : MonoBehaviour
     }
 
     private MoveState currentMoveState = MoveState.idle;
- 
+
+    //Jumping variables
+    public float apexHeight = 5; //max height of jump
+    public float apexTime = 0.5f; //time to get to apexHeight
+    public float terminalSpeed = 15; //max falling speed
+    private float initialJumpVelocity; //initialJumpVelocity = 2 * apexHeight / apexTime 
+    private float gravity;  //gravity = -2 * apexHeight / ((apexTime)^2)
+    public bool isJumping;
+    public float coyoteTime = 0.5f; //Max time the timer should reset to
+    public float coyoteTimer; //The timer that counts down when player is no longer grounded
 
     // Start is called before the first frame update
     void Start()
     {
         acceleration = maxSpeed / accelerationTime;
         deceleration = maxSpeed / decelerationTime;
+        initialJumpVelocity = 2 * apexHeight / apexTime;
+        gravity = -2 * apexHeight / (apexTime * apexTime);
     }
 
     void FixedUpdate()
@@ -77,15 +88,31 @@ public class PlayerController : MonoBehaviour
             dashTriggered = true;
             isDashing = true; 
         }
+
+        //Jump trigger, which happens when spacebar is pressed and player is grounded
+        if (Keyboard.current.spaceKey.wasPressedThisFrame && coyoteTimer > 0)
+        {
+            isJumping = true;
+        }
+
         //debuging
         //Debug.Log("Player's linear velocity" + playerRB.linearVelocity);
         raycastLengthForGroundCheck = playerLength / 2 + raycastSmallNumber;
         Debug.DrawRay(transform.position, Vector2.down * raycastLengthForGroundCheck, Color.red);
-        Debug.Log(IsGrounded());
+        //Debug.Log(IsGrounded());
 
+        //Coyote Time timers and logic 
+        if (!IsGrounded())
+        {
+            coyoteTimer -= Time.deltaTime;
+        }
+        else
+        {
+            coyoteTimer = coyoteTime;
+        }
     }
 
-    private void MovementUpdate(Vector2 playerInput)
+    public void MovementUpdate(Vector2 playerInput)
     {
         //Stores the velocity stored inside the player's rigidbody into a new vector3 
         //Player's rigidbody's velocity detects collisions, which is why the vector should--
@@ -118,6 +145,33 @@ public class PlayerController : MonoBehaviour
                 timeDashing = 0f;
             }
         }
+
+
+        //Jumping motion
+        //Add initial jump velocity to player's velocity when jump is triggered (by isJumping)
+
+        if(isJumping)
+        {
+            currentVelocity.y = initialJumpVelocity;
+            //Turn isJumping to false when the player becomes grounded and was jumping
+            coyoteTimer = 0f;
+            isJumping = false;
+        }
+
+        //Applying gravity to player velocity when they are airborne 
+        if (!IsGrounded())
+        {
+            currentVelocity.y += gravity * Time.fixedDeltaTime;
+        }
+
+        //Implementating Terminal falling speed
+        if (currentVelocity.y < -terminalSpeed)
+        {
+            currentVelocity.y = -terminalSpeed;
+        }
+
+        //Debug.Log("Vertical velocity" + currentVelocity.y);
+
         playerRB.linearVelocity = currentVelocity;
 
     }
