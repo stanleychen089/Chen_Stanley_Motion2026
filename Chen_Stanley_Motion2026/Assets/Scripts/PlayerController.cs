@@ -4,11 +4,12 @@ using System.ComponentModel.Design;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 public class PlayerController : MonoBehaviour
 {
-    public float maxSpeed = 5f;
     public Rigidbody2D playerRB;
+    public float maxSpeed = 5;
     public float accelerationTime;
     private float acceleration; //acceleration = maxSpeed / accelerationTime
 
@@ -54,6 +55,14 @@ public class PlayerController : MonoBehaviour
     public float coyoteTime = 0.5f; //Max time the timer should reset to
     public float coyoteTimer; //The timer that counts down when player is no longer grounded
 
+    //Sprinting Variables
+    public float speedClamp;
+    public float maxSprintSpeed; //speedClamp = maxSprint speed if isSprinting is true
+    public float maxWalkSpeed; //speedClamp = maxWalkSpeed otherwise
+    public bool isSprinting;
+    public float maxStamina;
+    public float currentStamina;
+    private float staminaRegainRate = 2f;
     // Start is called before the first frame update
     void Start()
     {
@@ -61,6 +70,8 @@ public class PlayerController : MonoBehaviour
         deceleration = maxSpeed / decelerationTime;
         initialJumpVelocity = 2 * apexHeight / apexTime;
         gravity = -2 * apexHeight / (apexTime * apexTime);
+        //Player starts with max stamina
+        currentStamina = maxStamina;
     }
 
     void FixedUpdate()
@@ -83,7 +94,7 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        if (Keyboard.current.fKey.wasPressedThisFrame)
         {
             dashTriggered = true;
             isDashing = true; 
@@ -109,6 +120,32 @@ public class PlayerController : MonoBehaviour
         else
         {
             coyoteTimer = coyoteTime;
+        }
+
+        //Sprinting
+        if(Keyboard.current.leftShiftKey.isPressed && currentStamina > 0)
+        {
+            isSprinting = true;
+        }
+        else
+        {
+            isSprinting = false;
+        }
+
+        //Stamina logic
+        if (Keyboard.current.leftShiftKey.isPressed)
+        {
+            if(currentStamina > 0)
+            {
+                currentStamina -= Time.deltaTime;
+            }
+        }
+        else
+        {
+            if(currentStamina < maxStamina)
+            {
+                currentStamina += staminaRegainRate * Time.deltaTime;
+            }
         }
     }
 
@@ -207,12 +244,24 @@ public class PlayerController : MonoBehaviour
 
         }
 
+        //The max speed changes depending on if the player is sprinting or not
+        if (isSprinting)
+        {
+            speedClamp = maxSprintSpeed;
+
+        }
+        else
+        {
+            speedClamp = maxWalkSpeed;
+        }
+
         //Maximum speed. Restricts movement to max speed. -maxSpeed is for moving left 
-        currentVelocity.x = Mathf.Clamp(currentVelocity.x, -maxSpeed, maxSpeed);
+        currentVelocity.x = Mathf.Clamp(currentVelocity.x, -speedClamp, speedClamp);
         //Mathf.Abs + Mathf.Sign can also be used to do the same thing (Shown in class), though it seems inferior
 
         return currentVelocity;
     }
+
     public bool IsWalking()
     {
         //if (playerRB.linearVelocity.x == 0)
@@ -252,6 +301,5 @@ public class PlayerController : MonoBehaviour
         //Will always return something, allowing the method to work
         return currentFacingDirection;
        
-        
     }
 }

@@ -1727,6 +1727,11 @@ MonoBehaviour:
   isJumping: 0
   coyoteTime: 0.2
   coyoteTimer: 0
+  maxSprintSpeed: 8
+  maxWalkSpeed: 5
+  isSprinting: 0
+  maxStamina: 5
+  currentStamina: 0
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
