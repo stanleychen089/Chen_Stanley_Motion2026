@@ -1709,8 +1709,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86a1ce42ea3e3dd44868493ae73ec06d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxSpeed: 4
   playerRB: {fileID: 1433354317}
+  maxSpeed: 4
   accelerationTime: 0.3
   decelerationTime: 0.2
   playerLength: 1.4
@@ -1727,11 +1727,18 @@ MonoBehaviour:
   isJumping: 0
   coyoteTime: 0.2
   coyoteTimer: 0
+  speedClamp: 0
   maxSprintSpeed: 8
   maxWalkSpeed: 5
   isSprinting: 0
   maxStamina: 5
   currentStamina: 0
+  rocketToggle: 0
+  isRocketting: 0
+  maxRocketFuel: 5
+  currentRocketFuel: 0
+  fuelRegainRate: 2
+  rocketSpeed: 1
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0

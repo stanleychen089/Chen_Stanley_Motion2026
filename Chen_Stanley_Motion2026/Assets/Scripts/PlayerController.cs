@@ -63,6 +63,13 @@ public class PlayerController : MonoBehaviour
     public float maxStamina;
     public float currentStamina;
     private float staminaRegainRate = 2f;
+    //Rocket Boots variable
+    public bool rocketToggle; //Stops the logic for jumping if rocketToggle is true
+    public bool isRocketting; //Triggers the movement code
+    public float maxRocketFuel;
+    public float currentRocketFuel;
+    public float fuelRegainRate; // rate of generating rocket fuel
+    public float rocketSpeed; 
     // Start is called before the first frame update
     void Start()
     {
@@ -72,6 +79,7 @@ public class PlayerController : MonoBehaviour
         gravity = -2 * apexHeight / (apexTime * apexTime);
         //Player starts with max stamina
         currentStamina = maxStamina;
+        currentRocketFuel = maxRocketFuel;
     }
 
     void FixedUpdate()
@@ -101,7 +109,8 @@ public class PlayerController : MonoBehaviour
         }
 
         //Jump trigger, which happens when spacebar is pressed and player is grounded
-        if (Keyboard.current.spaceKey.wasPressedThisFrame && coyoteTimer > 0)
+        //isJumping cannot be true if rocketToggle is turned on
+        if (Keyboard.current.spaceKey.wasPressedThisFrame && coyoteTimer > 0 && rocketToggle == false)
         {
             isJumping = true;
         }
@@ -123,7 +132,7 @@ public class PlayerController : MonoBehaviour
         }
 
         //Sprinting
-        if(Keyboard.current.leftShiftKey.isPressed && currentStamina > 0)
+        if(Keyboard.current.shiftKey.isPressed && currentStamina > 0)
         {
             isSprinting = true;
         }
@@ -133,7 +142,7 @@ public class PlayerController : MonoBehaviour
         }
 
         //Stamina logic
-        if (Keyboard.current.leftShiftKey.isPressed)
+        if (Keyboard.current.shiftKey.isPressed)
         {
             if(currentStamina > 0)
             {
@@ -145,6 +154,37 @@ public class PlayerController : MonoBehaviour
             if(currentStamina < maxStamina)
             {
                 currentStamina += staminaRegainRate * Time.deltaTime;
+            }
+        }
+
+        //Rocket Fuel logic // similar to stamina logic
+        if(Keyboard.current.spaceKey.isPressed && rocketToggle)
+        {
+            isRocketting = true;
+            if (currentRocketFuel > 0)
+            {
+                currentRocketFuel -= Time.deltaTime;
+            }
+        } 
+        else
+        {
+            isRocketting = false;
+            if (currentRocketFuel < maxRocketFuel)
+            {
+                currentRocketFuel += fuelRegainRate * Time.deltaTime;
+            }
+        }
+
+        //Trigger rocket mode 
+        if (Keyboard.current.rKey.wasPressedThisFrame)
+        {
+            if (rocketToggle)
+            {
+                rocketToggle = false;
+            }
+            else if (rocketToggle == false)
+            {
+                rocketToggle = true;
             }
         }
     }
@@ -195,6 +235,13 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
         }
 
+        //Logic for rocket boots
+
+        if (isRocketting)
+        {
+            currentVelocity.y += rocketSpeed * Time.fixedDeltaTime;
+        }
+
         //Applying gravity to player velocity when they are airborne 
         if (!IsGrounded())
         {
@@ -209,6 +256,8 @@ public class PlayerController : MonoBehaviour
 
         //Debug.Log("Vertical velocity" + currentVelocity.y);
 
+        //update player rigid body to movement code 
+        //update player rigid body to movement code 
         playerRB.linearVelocity = currentVelocity;
 
     }
