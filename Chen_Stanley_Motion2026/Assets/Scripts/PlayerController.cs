@@ -158,15 +158,16 @@ public class PlayerController : MonoBehaviour
         }
 
         //Rocket Fuel logic // similar to stamina logic
-        if(Keyboard.current.spaceKey.isPressed && rocketToggle)
+        if(Keyboard.current.spaceKey.isPressed && rocketToggle && currentRocketFuel > 0)
         {
+            //Starts a timer that counts down when fuel is being consumed
             isRocketting = true;
             if (currentRocketFuel > 0)
             {
                 currentRocketFuel -= Time.deltaTime;
             }
         } 
-        else
+        else //otherwise, fuel will increase
         {
             isRocketting = false;
             if (currentRocketFuel < maxRocketFuel)
@@ -187,6 +188,22 @@ public class PlayerController : MonoBehaviour
                 rocketToggle = true;
             }
         }
+
+        //Changing layer masks 
+        if (Mouse.current.rightButton.isPressed)
+        {
+            //Change player's layer to DragLayer, which is used by box script to create drag
+            gameObject.layer = LayerMask.NameToLayer("DragLayer");
+        }
+        else if (Mouse.current.leftButton.isPressed)
+        {
+            gameObject.layer = LayerMask.NameToLayer("PushLayer");
+        }
+        else
+        {
+            gameObject.layer = LayerMask.NameToLayer("Default");
+        }
+
     }
 
     public void MovementUpdate(Vector2 playerInput)
@@ -243,7 +260,7 @@ public class PlayerController : MonoBehaviour
         }
 
         //Applying gravity to player velocity when they are airborne 
-        if (!IsGrounded())
+        if (!IsGrounded() && !isRocketting)
         {
             currentVelocity.y += gravity * Time.fixedDeltaTime;
         }
